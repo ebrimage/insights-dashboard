@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consumer Omnibus Program – Trended Statements</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+            background: #f0f2f5; color: #2c3e50; line-height: 1.5;
+        }
+        
+        /* ── Header ─────────────────────────────── */
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white; padding: 48px 40px 40px; text-align: center;
+        }
+        .header h1 { font-size: 2.4rem; font-weight: 700; margin-bottom: 16px; letter-spacing: -0.5px; }
+        .header-meta {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; margin-top: 12px;
+        }
+        .header-meta-item {
+            background: rgba(255,255,255,0.12); border-radius: 8px; padding: 12px 20px;
+            font-size: 0.92rem; max-width: 500px; text-align: left;
+        }
+        .header-meta-item strong { color: #5dade2; }
+        
+        /* ── Legend ──────────────────────────────── */
+        .legend-bar {
+            background: white; border-bottom: 1px solid #e0e0e0; padding: 14px 40px;
+            display: flex; justify-content: center; gap: 36px; flex-wrap: wrap;
+            position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; font-weight: 600; }
+        .legend-swatch { width: 18px; height: 18px; border-radius: 4px; }
+        
+        /* ── Content ────────────────────────────── */
+        .content { max-width: 1320px; margin: 0 auto; padding: 32px 24px 60px; }
+        
+        /* ── Section ────────────────────────────── */
+        .section { margin-bottom: 48px; }
+        .section-header { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 3px solid #0f3460; }
+        .section-header h2 { font-size: 1.65rem; color: #0f3460; margin-bottom: 8px; }
+        .base-info { font-size: 0.88rem; color: #7f8c8d; display: flex; gap: 20px; flex-wrap: wrap; }
+        .base-info span { background: #eaf2f8; padding: 4px 12px; border-radius: 4px; }
+        .sort-note { font-size: 0.82rem; color: #95a5a6; margin-top: 6px; font-style: italic; }
+        
+        /* ── Grid ───────────────────────────────── */
+        .chart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+        @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+        
+        /* ── Card ───────────────────────────────── */
+        .chart-card {
+            background: white; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+            overflow: hidden; transition: box-shadow 0.2s; position: relative;
+        }
+        .chart-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,0.12); }
+        .card-header { padding: 20px 20px 8px; position: relative; }
+        .chart-title {
+            font-size: 0.93rem; font-weight: 600; color: #2c3e50;
+            line-height: 1.4; padding-right: 70px; cursor: help;
+        }
+        .chart-subtitle { font-size: 0.78rem; color: #95a5a6; margin-top: 4px; font-style: italic; }
+        .delta-badge {
+            position: absolute; top: 16px; right: 16px; color: white;
+            font-weight: 700; font-size: 0.82rem; padding: 4px 10px;
+            border-radius: 20px; white-space: nowrap;
+        }
+        .sig-badge {
+            display: inline-block; background: #fef9e7; color: #d4ac0d;
+            font-size: 0.72rem; font-weight: 700; padding: 2px 8px;
+            border-radius: 4px; margin-top: 6px; border: 1px solid #f9e79f;
+        }
+        .chart-container { padding: 8px 16px 18px; height: 300px; }
+
+        /* ── Summary Tables ────────────────────── */
+        .summary-section { margin-top: 56px; }
+        .table-wrapper {
+            overflow-x: auto; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        }
+        .summary-table {
+            width: 100%; border-collapse: collapse; background: white;
+            font-size: 0.9rem; border-radius: 12px; overflow: hidden;
+        }
+        .summary-table thead tr {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); color: white;
+        }
+        .summary-table th {
+            padding: 14px 16px; text-align: left; font-weight: 600;
+            font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .num-header { text-align: center !important; white-space: nowrap; }
+        .summary-table td { padding: 12px 16px; border-bottom: 1px solid #ecf0f1; }
+        .stmt-cell { max-width: 500px; line-height: 1.45; color: #2c3e50; }
+        .stmt-header { min-width: 300px; }
+        .num-cell { text-align: center; white-space: nowrap; font-size: 0.92rem; }
+        .sig-cell { font-size: 1.1rem; }
+        .sig-row { border-left: 4px solid #f1c40f !important; }
+        .summary-table tbody tr:hover { background: #eaf2f8 !important; }
+        .summary-table tbody tr:last-child td { border-bottom: none; }
+
+        /* ── Divider ────────────────────────────── */
+        .tables-divider {
+            margin-top: 64px; padding-top: 40px; border-top: 2px solid #bdc3c7; text-align: center;
+        }
+        .tables-divider h2 { font-size: 1.8rem; color: #0f3460; margin-bottom: 8px; }
+        .tables-divider p { color: #7f8c8d; font-size: 0.92rem; margin-bottom: 36px; }
+
+        /* ── Footer ─────────────────────────────── */
+        .footer {
+            text-align: center; padding: 24px; font-size: 0.8rem;
+            color: #bdc3c7; border-top: 1px solid #e0e0e0; background: white;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<div class="header">
+    <h1>📊 Consumer Omnibus Program</h1>
+    <div class="header-meta">
+        <div class="header-meta-item">
+            <strong>Sample:</strong> n = 2,000 Australian Consumers per quarter
+        </div>
+        <div class="header-meta-item">
+            <strong>Methodology:</strong> Quantitative online survey, 15 minutes, Nationally representative sample across age, gender, location
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════ LEGEND ═══════════════════ -->
+<div class="legend-bar">
+    <div class="legend-item"><div class="legend-swatch" style="background:#E74C3C;"></div>Nov &#39;25</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:#F39C12;"></div>Feb &#39;26</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:#3498DB;"></div>May &#39;26</div>
+    <div class="legend-item" style="margin-left:20px; font-size:0.82rem; color:#95a5a6;">⚡ = Statistically significant change (p &lt; 0.05)</div>
+</div>
+
+<!-- ═══════════════════ CONTENT ═══════════════════ -->
+<div class="content">
+
+    <!-- ── Section 1: Online Shopping & Delivery ── -->
+    <div class="section">
+        <div class="section-header">
+            <h2>🛒 Online Shopping &amp; Delivery</h2>
+            <div class="base-info">
+                <span><strong>Nov &#39;25</strong> base: n = 1,983</span>
+                <span><strong>Feb &#39;26</strong> base: n = 1,982</span>
+                <span><strong>May &#39;26</strong> base: n = 1,991</span>
+            </div>
+            <p class="sort-note">Sorted by largest absolute change (Nov &#39;25 → May &#39;26)</p>
+        </div>
+        <div class="chart-grid">
+            
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#e74c3c;">-7pp</div>
+                <span class="sig-badge">⚡ Significant change (Nov→May)</span>
+                <h3 class="chart-title" title="Free returns strongly influence where I choose to shop">Free returns strongly influence where I choose to shop</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_0"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+7pp</div>
+                <span class="sig-badge">⚡ Significant change (Nov→May)</span>
+                <h3 class="chart-title" title="I am willing to wait longer for delivery if it means paying less">I am willing to wait longer for delivery if it means paying less</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_1"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#e74c3c;">-3pp</div>
+                
+                <h3 class="chart-title" title="I trust AI agents to select the best deals and products without my direct involvement">I trust AI agents to select the best deals and products without my direct involvement</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_2"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+2pp</div>
+                
+                <h3 class="chart-title" title="I expect real-time tracking for all online orders">I expect real-time tracking for all online orders</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_3"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+2pp</div>
+                
+                <h3 class="chart-title" title="A smooth returns process makes me more likely to buy from a retailer again">A smooth returns process makes me more likely to buy from a retailer again</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_4"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+2pp</div>
+                
+                <h3 class="chart-title" title="I often check products in-store before buying them online (or vice versa)">I often check products in-store before buying them online (or vice versa)</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_5"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#e74c3c;">-2pp</div>
+                
+                <h3 class="chart-title" title="Instead of returning unwanted items, I prefer reselling them on marketplaces (e.g., Facebook Marketplace, eBay)">Instead of returning unwanted items, I prefer reselling them on marketplaces (e.g.,…</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_6"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+1pp</div>
+                
+                <h3 class="chart-title" title="Good delivery experiences make me more likely to shop online instead of in store">Good delivery experiences make me more likely to shop online instead of in store</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_7"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+1pp</div>
+                
+                <h3 class="chart-title" title="Poor delivery communication (e.g. delivery options, carrier, delivery timeframe) during checkout makes me less likely to complete a purchase">Poor delivery communication (e.g. delivery options, carrier, delivery timeframe) during…</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_8"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#e74c3c;">-1pp</div>
+                
+                <h3 class="chart-title" title="I would prefer to be given options at checkout to choose / control my own deliveries (e.g., speed, time, location, carrier)">I would prefer to be given options at checkout to choose / control my own deliveries…</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_9"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#e74c3c;">-1pp</div>
+                
+                <h3 class="chart-title" title="Social media plays a big role in how I discover new products or brands">Social media plays a big role in how I discover new products or brands</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_10"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+1pp</div>
+                
+                <h3 class="chart-title" title="I often avoid returning items because the process feels like a hassle">I often avoid returning items because the process feels like a hassle</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_11"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#e74c3c;">-1pp</div>
+                
+                <h3 class="chart-title" title="I am willing to pay extra for same-day or next-day delivery">I am willing to pay extra for same-day or next-day delivery</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_12"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#e74c3c;">-1pp</div>
+                
+                <h3 class="chart-title" title="Loyalty programs influence my choice of retailers when shopping online">Loyalty programs influence my choice of retailers when shopping online</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_13"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+1pp</div>
+                
+                <h3 class="chart-title" title="Click &amp; Collect is an important option for me when shopping online">Click &amp; Collect is an important option for me when shopping online</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_14"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+1pp</div>
+                
+                <h3 class="chart-title" title="I worry about data security when shopping online">I worry about data security when shopping online</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_15"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+0pp</div>
+                
+                <h3 class="chart-title" title="I expect to be told at checkout which carrier is delivering my item (s)">I expect to be told at checkout which carrier is delivering my item (s)</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_16"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+0pp</div>
+                
+                <h3 class="chart-title" title="Receiving delivery updates from multiple sources (retailer, apps, carrier) makes the experience feel cluttered and confusing">Receiving delivery updates from multiple sources (retailer, apps, carrier) makes the…</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="online_chart_17"></canvas>
+            </div>
+        </div>
+        
+        </div>
+    </div>
+
+    <!-- ── Section 2: Out-of-Home Collection Points ── -->
+    <div class="section">
+        <div class="section-header">
+            <h2>📦 Out-of-Home Collection Points</h2>
+            <div class="base-info">
+                <span><strong>Nov &#39;25</strong> base: n = 1,726</span>
+                <span><strong>Feb &#39;26</strong> base: n = 1,757</span>
+                <span><strong>May &#39;26</strong> base: n = 1,754</span>
+            </div>
+            <p class="sort-note">Sorted by largest absolute change (Nov &#39;25 → May &#39;26)</p>
+        </div>
+        <div class="chart-grid">
+            
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#e74c3c;">-5pp</div>
+                <span class="sig-badge">⚡ Significant change (Nov→May)</span>
+                <h3 class="chart-title" title="I prefer my parcels to be taken to a collection point if I&#39;m not home to receive it">I prefer my parcels to be taken to a collection point if I&#39;m not home to receive it</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="ooh_chart_0"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+2pp</div>
+                
+                <h3 class="chart-title" title="I&#39;d like the option to redirect my parcels to a convenient collection point if I won’t be at home">I&#39;d like the option to redirect my parcels to a convenient collection point if I won’t be…</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="ooh_chart_1"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+2pp</div>
+                
+                <h3 class="chart-title" title="I am more likely to use parcel lockers if they are located in places I visit regularly (e.g., petrol stations, supermarkets).">I am more likely to use parcel lockers if they are located in places I visit regularly…</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="ooh_chart_2"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+2pp</div>
+                
+                <h3 class="chart-title" title="I would use parcel lockers to send or return items if the process is simple and free">I would use parcel lockers to send or return items if the process is simple and free</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="ooh_chart_3"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+2pp</div>
+                
+                <h3 class="chart-title" title="I prefer to have my parcels delivered to collection point because it&#39;s safer and reduces risk of theft">I prefer to have my parcels delivered to collection point because it&#39;s safer and reduces…</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="ooh_chart_4"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="delta-badge" style="background:#27ae60;">+0pp</div>
+                
+                <h3 class="chart-title" title="I would switch retailers to access out of home collection options">I would switch retailers to access out of home collection options</h3>
+                <p class="chart-subtitle">% NET Agree (Agree – Strongly Agree)</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="ooh_chart_5"></canvas>
+            </div>
+        </div>
+        
+        </div>
+    </div>
+
+    <!-- ── Summary Tables ── -->
+    <div class="tables-divider">
+        <h2>📋 Summary Tables</h2>
+        <p>Feb &#39;26 → May &#39;26 shift summary for all attitudinal statements</p>
+    </div>
+    
+    <div class="section summary-section">
+        <div class="section-header">
+            <h2>🛒 Online Shopping &amp; Delivery — Summary of Shifts (Feb &#39;26 → May &#39;26)</h2>
+            <div class="base-info">
+                <span><strong>Feb &#39;26</strong> base: n = 1,982</span>
+                <span><strong>May &#39;26</strong> base: n = 1,991</span>
+            </div>
+            <p class="sort-note">Sorted by largest absolute change (Nov &#39;25 → May &#39;26), consistent with charts above</p>
+        </div>
+        <div class="table-wrapper">
+            <table class="summary-table">
+                <thead>
+                    <tr>
+                        <th class="stmt-header">Statement</th>
+                        <th class="num-header">Feb &#39;26</th>
+                        <th class="num-header">May &#39;26</th>
+                        <th class="num-header">Change</th>
+                        <th class="num-header">Sig.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">Free returns strongly influence where I choose to shop</td>
+                        <td class="num-cell">64%</td>
+                        <td class="num-cell">63%</td>
+                        <td class="num-cell" style="color:#e74c3c; font-weight:700;">-1pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:white;">
+                        <td class="stmt-cell">I am willing to wait longer for delivery if it means paying less</td>
+                        <td class="num-cell">68%</td>
+                        <td class="num-cell">69%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+1pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">I trust AI agents to select the best deals and products without my direct involvement</td>
+                        <td class="num-cell">21%</td>
+                        <td class="num-cell">22%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+1pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:white;">
+                        <td class="stmt-cell">I expect real-time tracking for all online orders</td>
+                        <td class="num-cell">82%</td>
+                        <td class="num-cell">81%</td>
+                        <td class="num-cell" style="color:#e74c3c; font-weight:700;">-1pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">A smooth returns process makes me more likely to buy from a retailer again</td>
+                        <td class="num-cell">76%</td>
+                        <td class="num-cell">76%</td>
+                        <td class="num-cell" style="color:#95a5a6; font-weight:700;">0pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:white;">
+                        <td class="stmt-cell">I often check products in-store before buying them online (or vice versa)</td>
+                        <td class="num-cell">51%</td>
+                        <td class="num-cell">53%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+2pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">Instead of returning unwanted items, I prefer reselling them on marketplaces (e.g., Facebook Marketplace, eBay)</td>
+                        <td class="num-cell">26%</td>
+                        <td class="num-cell">27%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+1pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:white;">
+                        <td class="stmt-cell">Good delivery experiences make me more likely to shop online instead of in store</td>
+                        <td class="num-cell">74%</td>
+                        <td class="num-cell">74%</td>
+                        <td class="num-cell" style="color:#95a5a6; font-weight:700;">0pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">Poor delivery communication (e.g. delivery options, carrier, delivery timeframe) during checkout makes me less likely to complete a purchase</td>
+                        <td class="num-cell">72%</td>
+                        <td class="num-cell">71%</td>
+                        <td class="num-cell" style="color:#e74c3c; font-weight:700;">-1pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:white;">
+                        <td class="stmt-cell">I would prefer to be given options at checkout to choose / control my own deliveries (e.g., speed, time, location, carrier)</td>
+                        <td class="num-cell">69%</td>
+                        <td class="num-cell">68%</td>
+                        <td class="num-cell" style="color:#e74c3c; font-weight:700;">-1pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">Social media plays a big role in how I discover new products or brands</td>
+                        <td class="num-cell">40%</td>
+                        <td class="num-cell">41%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+1pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:white;">
+                        <td class="stmt-cell">I often avoid returning items because the process feels like a hassle</td>
+                        <td class="num-cell">56%</td>
+                        <td class="num-cell">56%</td>
+                        <td class="num-cell" style="color:#95a5a6; font-weight:700;">0pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">I am willing to pay extra for same-day or next-day delivery</td>
+                        <td class="num-cell">40%</td>
+                        <td class="num-cell">42%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+2pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:white;">
+                        <td class="stmt-cell">Loyalty programs influence my choice of retailers when shopping online</td>
+                        <td class="num-cell">52%</td>
+                        <td class="num-cell">50%</td>
+                        <td class="num-cell" style="color:#e74c3c; font-weight:700;">-2pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">Click &amp; Collect is an important option for me when shopping online</td>
+                        <td class="num-cell">47%</td>
+                        <td class="num-cell">50%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+3pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:white;">
+                        <td class="stmt-cell">I worry about data security when shopping online</td>
+                        <td class="num-cell">57%</td>
+                        <td class="num-cell">58%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+1pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">I expect to be told at checkout which carrier is delivering my item (s)</td>
+                        <td class="num-cell">63%</td>
+                        <td class="num-cell">64%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+1pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr class="sig-row" style="background:white;">
+                        <td class="stmt-cell">Receiving delivery updates from multiple sources (retailer, apps, carrier) makes the experience feel cluttered and confusing</td>
+                        <td class="num-cell">46%</td>
+                        <td class="num-cell">49%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+3pp</td>
+                        <td class="num-cell sig-cell">⚡</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div class="section summary-section">
+        <div class="section-header">
+            <h2>📦 Out-of-Home Collection Points — Summary of Shifts (Feb &#39;26 → May &#39;26)</h2>
+            <div class="base-info">
+                <span><strong>Feb &#39;26</strong> base: n = 1,757</span>
+                <span><strong>May &#39;26</strong> base: n = 1,754</span>
+            </div>
+            <p class="sort-note">Sorted by largest absolute change (Nov &#39;25 → May &#39;26), consistent with charts above</p>
+        </div>
+        <div class="table-wrapper">
+            <table class="summary-table">
+                <thead>
+                    <tr>
+                        <th class="stmt-header">Statement</th>
+                        <th class="num-header">Feb &#39;26</th>
+                        <th class="num-header">May &#39;26</th>
+                        <th class="num-header">Change</th>
+                        <th class="num-header">Sig.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="sig-row" style="background:#f8f9fa;">
+                        <td class="stmt-cell">I prefer my parcels to be taken to a collection point if I&#39;m not home to receive it</td>
+                        <td class="num-cell">52%</td>
+                        <td class="num-cell">48%</td>
+                        <td class="num-cell" style="color:#e74c3c; font-weight:700;">-4pp</td>
+                        <td class="num-cell sig-cell">⚡</td>
+                    </tr>
+                    <tr style="background:white;">
+                        <td class="stmt-cell">I&#39;d like the option to redirect my parcels to a convenient collection point if I won’t be at home</td>
+                        <td class="num-cell">68%</td>
+                        <td class="num-cell">70%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+2pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">I am more likely to use parcel lockers if they are located in places I visit regularly (e.g., petrol stations, supermarkets).</td>
+                        <td class="num-cell">58%</td>
+                        <td class="num-cell">60%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+2pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr class="sig-row" style="background:white;">
+                        <td class="stmt-cell">I would use parcel lockers to send or return items if the process is simple and free</td>
+                        <td class="num-cell">60%</td>
+                        <td class="num-cell">64%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+4pp</td>
+                        <td class="num-cell sig-cell">⚡</td>
+                    </tr>
+                    <tr style="background:#f8f9fa;">
+                        <td class="stmt-cell">I prefer to have my parcels delivered to collection point because it&#39;s safer and reduces risk of theft</td>
+                        <td class="num-cell">42%</td>
+                        <td class="num-cell">45%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+3pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                    <tr style="background:white;">
+                        <td class="stmt-cell">I would switch retailers to access out of home collection options</td>
+                        <td class="num-cell">30%</td>
+                        <td class="num-cell">33%</td>
+                        <td class="num-cell" style="color:#27ae60; font-weight:700;">+3pp</td>
+                        <td class="num-cell sig-cell"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══════════════════ FOOTER ═══════════════════ -->
+<div class="footer">
+    Consumer Omnibus Program &bull; Total Sample View &bull; Generated June 2026
+</div>
+
+<!-- ═══════════════════ SCRIPTS ═══════════════════ -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+        new Chart(document.getElementById('online_chart_0').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [70, 64, 63],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'Free returns strongly influence where I choose to shop'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_1').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [62, 68, 69],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I am willing to wait longer for delivery if it means paying less'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_2').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [25, 21, 22],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I trust AI agents to select the best deals and products without my direct involvement'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_3').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [79, 82, 81],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I expect real-time tracking for all online orders'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_4').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [74, 76, 76],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'A smooth returns process makes me more likely to buy from a retailer again'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_5').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [51, 51, 53],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I often check products in-store before buying them online (or vice versa)'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_6').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [29, 26, 27],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'Instead of returning unwanted items, I prefer reselling them on marketplaces (e.g., Facebook Marketplace, eBay)'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_7').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [73, 74, 74],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'Good delivery experiences make me more likely to shop online instead of in store'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_8').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [70, 72, 71],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'Poor delivery communication (e.g. delivery options, carrier, delivery timeframe) during checkout makes me less likely to complete a purchase'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_9').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [69, 69, 68],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I would prefer to be given options at checkout to choose / control my own deliveries (e.g., speed, time, location, carrier)'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_10').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [42, 40, 41],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'Social media plays a big role in how I discover new products or brands'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_11').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [55, 56, 56],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I often avoid returning items because the process feels like a hassle'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_12').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [43, 40, 42],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I am willing to pay extra for same-day or next-day delivery'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_13').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [51, 52, 50],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'Loyalty programs influence my choice of retailers when shopping online'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_14').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [49, 47, 50],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'Click & Collect is an important option for me when shopping online'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_15').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [57, 57, 58],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I worry about data security when shopping online'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_16').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [64, 63, 64],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I expect to be told at checkout which carrier is delivering my item (s)'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('online_chart_17').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [49, 46, 49],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'Receiving delivery updates from multiple sources (retailer, apps, carrier) makes the experience feel cluttered and confusing'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+    
+        new Chart(document.getElementById('ooh_chart_0').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [53, 52, 48],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I prefer my parcels to be taken to a collection point if I\'m not home to receive it'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('ooh_chart_1').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [68, 68, 70],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I\'d like the option to redirect my parcels to a convenient collection point if I won’t be at home'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('ooh_chart_2').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [58, 58, 60],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I am more likely to use parcel lockers if they are located in places I visit regularly (e.g., petrol stations, supermarkets).'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('ooh_chart_3').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [62, 60, 64],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I would use parcel lockers to send or return items if the process is simple and free'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('ooh_chart_4').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [43, 42, 45],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I prefer to have my parcels delivered to collection point because it\'s safer and reduces risk of theft'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+        new Chart(document.getElementById('ooh_chart_5').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ["Nov '25", "Feb '26", "May '26"],
+                datasets: [{
+                    data: [33, 30, 33],
+                    backgroundColor: ['#E74C3C', '#F39C12', '#3498DB'],
+                    borderColor: ['#C0392B', '#E67E22', '#2980B9'],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.75
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return 'I would switch retailers to access out of home collection options'; },
+                            label: function(ctx) { return ctx.label + ': ' + ctx.parsed.y + '%'; }
+                        },
+                        bodyFont: { size: 13 },
+                        titleFont: { size: 11, weight: 'normal' },
+                        maxWidth: 350, padding: 12
+                    },
+                    datalabels: {
+                        anchor: 'end', align: 'end',
+                        color: '#2c3e50',
+                        font: { weight: 'bold', size: 15 },
+                        formatter: function(v) { return v + '%'; }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true, max: 100,
+                        ticks: { callback: function(v) { return v + '%'; }, font: { size: 12 }, stepSize: 20 },
+                        grid: { color: 'rgba(0,0,0,0.06)' }
+                    },
+                    x: {
+                        ticks: { font: { size: 13, weight: '500' } },
+                        grid: { display: false }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+        
+});
+</script>
+
+</body>
+</html>
